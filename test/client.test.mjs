@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { fileURLToPath } from 'node:url';
 
-test('every allowed operation has fixed origin, select-all, empty payload and no redirects', async () => {
+test('every read operation has fixed origin, select-all, empty payload and no redirects', async () => {
   for (const [kind, resource] of Object.entries({
     invoices: 'invoice-sent',
     invoice_items: 'invoice-sent-b',
@@ -33,7 +33,7 @@ test('every allowed operation has fixed origin, select-all, empty payload and no
     assert.deepEqual(rows, [{ id: 1 }]);
   }
 });
-test('write methods and arbitrary resource names never reach network', async () => {
+test('read tools reject write methods and arbitrary resources', async () => {
   for (const kind of [
     'delete',
     'insert-into',
@@ -94,7 +94,7 @@ test('upstream errors are never reflected into tool output', async () => {
     (error) => !error.message.includes('secret-value'),
   );
 });
-test('real stdio MCP handshake exposes only four read-only tools and rejects mutations', async () => {
+test('real stdio MCP handshake exposes four reads and four writes with distinct annotations', async () => {
   const client = new Client({ name: 'test', version: '1.0.0' });
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -104,13 +104,25 @@ test('real stdio MCP handshake exposes only four read-only tools and rejects mut
   try {
     await client.connect(transport);
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    const reads = tools.filter((tool) => tool.annotations.readOnlyHint);
+    const writes = tools.filter((tool) => !tool.annotations.readOnlyHint);
+    assert.deepEqual(writes.map((tool) => tool.name).sort(), [
+      'cebelca_add_invoice_item',
+      'cebelca_assure_partner',
+      'cebelca_create_draft',
+      'cebelca_update_partner',
+    ]);
+    for (const tool of writes) {
+      assert.equal(tool.annotations.idempotentHint, false);
+      assert.equal(tool.inputSchema.additionalProperties, false);
+    }
+    assert.deepEqual(reads.map((tool) => tool.name).sort(), [
       'cebelca_invoice_items',
       'cebelca_invoices',
       'cebelca_partners',
       'cebelca_services',
     ]);
-    for (const tool of tools) {
+    for (const tool of reads) {
       assert.equal(tool.annotations.readOnlyHint, true);
       assert.equal(tool.annotations.destructiveHint, false);
       assert.equal(tool.inputSchema.additionalProperties, false);

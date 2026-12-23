@@ -10,17 +10,59 @@ const resources = Object.freeze({
 export async function readRecords(kind, key, fetchImpl = fetch) {
   if (!Object.hasOwn(resources, kind))
     throw new SafeError('Operacija ni dovoljena.');
+  return request(resources[kind], 'select-all', '', key, fetchImpl);
+}
+
+const operations = {
+  create_draft: ['invoice-sent', 'insert-smart-2'],
+  add_invoice_item: ['invoice-sent-b', 'insert-into'],
+  assure_partner: ['partner', 'assure'],
+  update_partner: ['partner', 'update-select'],
+};
+
+export async function writeRecord(action, fields, key, fetchImpl) {
+  if (!Object.hasOwn(operations, action))
+    throw new SafeError('Neznana operacija.');
+  const [resource, method] = operations[action];
+  try {
+    const rows = await request(
+      resource,
+      method,
+      new URLSearchParams(fields).toString(),
+      key,
+      fetchImpl,
+    );
+    const id = Number(rows[0]?.id);
+    if (
+      rows.length === 1 &&
+      Number.isSafeInteger(id) &&
+      id > 0 &&
+      (action !== 'update_partner' || id === fields.id)
+    )
+      return { id };
+  } catch (error) {
+    if (error instanceof SafeError)
+      throw new SafeError(
+        error.message + ' Pred ponovitvijo preveri stanje v Čebelci.',
+      );
+  }
+  throw new SafeError(
+    'Zapis ni potrjen. Pred ponovitvijo preveri stanje v Čebelci.',
+  );
+}
+
+async function request(resource, method, body, key, fetchImpl) {
   const url = new URL('https://www.cebelca.biz/API');
   url.search = new URLSearchParams({
-    _r: resources[kind],
-    _m: 'select-all',
+    _r: resource,
+    _m: method,
     _f: 'json',
   }).toString();
   let response;
   try {
     response = await fetchImpl(url, {
       method: 'POST',
-      body: '',
+      body,
       redirect: 'error',
       signal: AbortSignal.timeout(25000),
       headers: {
@@ -81,7 +123,8 @@ function parseRecords(text) {
         row &&
         typeof row === 'object' &&
         !Array.isArray(row) &&
-        !Object.hasOwn(row, 'error'),
+        !Object.hasOwn(row, 'error') &&
+        !Object.hasOwn(row, 'err'),
     )
   ) {
     throw new SafeError(

@@ -47,7 +47,7 @@ finally:
 del key
 print('Ključ shranjen izven projekta z dovoljenji 600.')
 subprocess.run([
-    codex, 'mcp', 'add', 'cebelca-readonly',
+    codex, 'mcp', 'add', 'cebelca',
     '--env', f'CEBELCA_API_KEY_FILE={target}',
     '--', node, str(root / 'src/server.mjs')
 ], check=True)
