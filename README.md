@@ -2,8 +2,6 @@
 
 Lokalni strežnik MCP za pripravo osnutkov računov, dodajanje postavk, urejanje partnerjev in branje podatkov v [Čebelci BIZ](https://www.cebelca.biz/). Deluje prek standardnega vhoda in izhoda (stdio). Vsak uporabnik ga poveže s svojim API ključem.
 
-**Različica 2 omogoča pisanje takoj po namestitvi.** Ob posodobitvi iz različice 1 ima tudi stara registracija `cebelca-readonly` po ponovnem zagonu dostop do pisanja. Če jo želiš preimenovati, odstrani stari vnos s `codex mcp remove cebelca-readonly` in ponovno zaženi namestitev.
-
 ## Hitra namestitev za Codex
 
 Potrebuješ Node.js 22 ali novejši, npm, Python 3, Codex in API ključ za svoje podjetje v Čebelci. V terminalu na macOS ali Linuxu zaženi
