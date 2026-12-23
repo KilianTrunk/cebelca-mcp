@@ -9,9 +9,12 @@
   "scripts": {
     "start": "node src/server.mjs",
     "test": "node --test",
-    "check": "node src/check.mjs"
+    "check": "node src/check.mjs",
+    "setup": "node src/setup.mjs setup",
+    "config": "node src/setup.mjs config"
   },
   "dependencies": {
+    "@inquirer/password": "4.0.21",
     "@modelcontextprotocol/sdk": "1.32.1",
     "zod": "4.6.7"
   }
